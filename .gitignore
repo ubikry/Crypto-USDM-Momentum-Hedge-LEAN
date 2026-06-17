@@ -13,6 +13,7 @@ lean_workspace/**/cache/
 
 reports/**/*.log
 reports/**/*.csv
+reports/*.json
 *.pid
 
 .env

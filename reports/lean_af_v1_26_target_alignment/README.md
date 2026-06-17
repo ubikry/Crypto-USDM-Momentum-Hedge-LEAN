@@ -1,15 +1,27 @@
-# LEAN Algorithm Framework v1.26 目标权重对齐
+# LEAN v1.26 Algorithm Framework 目标权重对齐
 
-## 摘要
+本报告记录 `v1.26` Algorithm Framework 分层后的目标权重对齐结果。
 
-- 最大绝对差异：`0.0`
-- 差异单元格数：`0`
-- 调仓时间点数：`584`
-- symbol 数：`653`
+## 结果
 
-## 文件
+| 项目 | 数值 |
+| --- | ---: |
+| 调仓点 | 584 |
+| symbol 数 | 653 |
+| 最大绝对差异 | 0 |
+| 不一致数量 | 0 |
+| 空头止损事件 | 59 |
 
-- `对齐摘要.csv`：总体差异统计。
-- `差异明细.csv`：逐时间、逐 symbol 的权重差异。
-- `原生目标权重.csv`：LEAN-native 事件式状态输出的目标权重。
-- `期望目标权重.csv`：对齐 oracle 输出的目标权重。
+## 说明
+
+该结果说明当前 `Universe / Alpha / PortfolioConstruction / Risk / Execution` 分层后，目标权重、开仓过滤、空头固定止损和 cooldown 状态已经稳定。
+
+完整实盘前仍需补齐：
+
+- Binance USD-M 手续费。
+- 资金费。
+- 数量精度。
+- 最小下单数量。
+- 最小名义金额。
+- 滑点和盘口深度。
+- 订单状态审计和持久化。

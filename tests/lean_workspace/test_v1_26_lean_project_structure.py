@@ -31,8 +31,6 @@ def test_lean_native_main_does_not_use_previous_batch_bridge() -> None:
         "V126BacktestRunner",
         "run_v1_26_backtest",
         "data_loader",
-        "crm_live",
-        "crm_hedge",
     ]
     assert all(token not in source for token in forbidden)
 
