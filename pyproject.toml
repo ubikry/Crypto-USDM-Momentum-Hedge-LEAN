@@ -1,0 +1,30 @@
+[project]
+name = "crypto-usdm-momentum-hedge-lean"
+version = "0.1.0"
+description = "LEAN project for a Binance USD-M relative momentum long-short strategy."
+requires-python = ">=3.10"
+dependencies = [
+    "numpy",
+    "pandas",
+    "pyarrow",
+    "PyYAML",
+    "requests",
+    "tabulate",
+]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = [
+    "lean_projects*",
+    "lean_workspace*",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = [
+    "tests/lean_projects",
+    "tests/lean_workspace",
+]

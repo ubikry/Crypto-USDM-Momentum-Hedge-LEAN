@@ -1,0 +1,7 @@
+numpy
+pandas
+pyarrow
+PyYAML
+requests
+psycopg[binary]
+tabulate

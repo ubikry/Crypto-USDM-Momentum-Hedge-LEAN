@@ -1,0 +1,14 @@
+{
+    "algorithm-language": "Python",
+    "parameters": {
+        "strategy-profile": "v1_26",
+        "initial-cash": "2000",
+        "security-leverage": "5",
+        "start-date": "2024-01-01",
+        "end-date": "2026-06-06",
+        "symbols-file": "data/custom/crypto-relative-momentum-v1-26/symbols.csv",
+        "membership-file": "data/custom/crypto-relative-momentum-v1-26/membership.csv"
+    },
+    "description": "Crypto Relative Momentum Hedge v1.26 LEAN-native backtest",
+    "local-id": 908145667
+}
