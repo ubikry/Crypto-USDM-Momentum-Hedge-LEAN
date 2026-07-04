@@ -86,9 +86,13 @@ def test_native_state_uses_membership_only_for_liquidity_thresholds() -> None:
         long_count=1,
         short_count=1,
     )
-    symbols = ["AAAUSDT", "BBBUSDT", "XXXUSDT", "YYYUSDT"]
-    membership = _membership(["AAAUSDT", "BBBUSDT"])
-    quote_volumes = {"AAAUSDT": 100.0, "BBBUSDT": 200.0, "XXXUSDT": 300.0, "YYYUSDT": 120.0}
+    active_symbols = [f"A{i}USDT" for i in range(10)]
+    symbols = active_symbols + ["OUTUSDT"]
+    membership = _membership(active_symbols)
+    quote_volumes = {
+        **{symbol: 100.0 + index * 10.0 for index, symbol in enumerate(active_symbols)},
+        "OUTUSDT": 1000.0,
+    }
 
     _feed_prices(
         state,
@@ -105,7 +109,12 @@ def test_native_state_uses_membership_only_for_liquidity_thresholds() -> None:
     _feed_prices(
         state,
         pd.Timestamp("2026-01-15T23:00:00Z"),
-        {"AAAUSDT": 101.0, "BBBUSDT": 102.0, "XXXUSDT": 130.0, "YYYUSDT": 80.0},
+        {
+            **{symbol: 100.0 for symbol in symbols},
+            "A9USDT": 110.0,
+            "A2USDT": 90.0,
+            "OUTUSDT": 200.0,
+        },
         quote_volumes=quote_volumes,
     )
     _feed_prices(
@@ -122,8 +131,8 @@ def test_native_state_uses_membership_only_for_liquidity_thresholds() -> None:
 
     assert decision.status == "ready"
     assert decision.targets == {
-        "XXXUSDT": 0.5,
-        "YYYUSDT": -0.5,
+        "OUTUSDT": 0.5,
+        "A2USDT": -0.5,
     }
 
 

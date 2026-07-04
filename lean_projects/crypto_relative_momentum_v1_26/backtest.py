@@ -21,6 +21,7 @@ def run_v1_26_backtest(
     quote_volume: pd.DataFrame,
     funding: pd.DataFrame,
     membership: pd.DataFrame,
+    daily_quote_volume: pd.DataFrame | None = None,
     fee_bps: float = 5.0,
     market_top_n: int = 80,
     liquidity_window_days: int = 300,
@@ -42,6 +43,7 @@ def run_v1_26_backtest(
         funding=funding,
         membership=membership,
         risk_start=risk_start,
+        daily_quote_volume=daily_quote_volume,
     )
     return to_backtest_result(run)
 

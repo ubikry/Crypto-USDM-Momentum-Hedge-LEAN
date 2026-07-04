@@ -63,6 +63,7 @@ class V126RelativeMomentumAlphaModel(AlphaModel):
         signal_time = signal_time_for_rebalance(scheduled)
         calculation_time = signal_time - pd.Timedelta(hours=1)
         active_symbols = self.universe_selector.active_symbols(calculation_time)
+        active_set = {normalize_symbol(symbol) for symbol in active_symbols}
         sample_window = sample_window_diagnostic(self.history_windows, active_symbols, calculation_time)
         rolling_volume = {
             symbol: volume
@@ -71,7 +72,7 @@ class V126RelativeMomentumAlphaModel(AlphaModel):
         }
         market_volume = {
             symbol: rolling_volume[symbol]
-            for symbol in active_symbols
+            for symbol in active_set
             if symbol in rolling_volume and np.isfinite(rolling_volume[symbol])
         }
         if not market_volume:
@@ -102,10 +103,14 @@ class V126RelativeMomentumAlphaModel(AlphaModel):
             if self.history_windows.observation_at(symbol, calculation_time) is not None
         }
         long_candidates = [
-            symbol for symbol, value in rolling_volume.items() if symbol in signal_ready_symbols and value >= p40
+            symbol
+            for symbol, value in rolling_volume.items()
+            if symbol in signal_ready_symbols and value >= p40
         ]
         short_candidates = [
-            symbol for symbol, value in rolling_volume.items() if symbol in signal_ready_symbols and p10 <= value < p30
+            symbol
+            for symbol, value in rolling_volume.items()
+            if symbol in signal_ready_symbols and p10 <= value < p30
         ]
         momentum = {
             symbol: value

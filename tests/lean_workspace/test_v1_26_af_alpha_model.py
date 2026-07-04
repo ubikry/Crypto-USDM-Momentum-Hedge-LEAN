@@ -102,6 +102,7 @@ def test_alpha_uses_active_membership_only_for_liquidity_thresholds() -> None:
     insights = alpha.create_rebalance_insights(SimpleNamespace(), pd.Timestamp("2024-01-01T05:00:00Z"))
 
     insight_symbols = {str(insight.Symbol) for insight in insights}
+    assert not insight_symbols <= set(active_symbols)
     assert "S19USDT" in insight_symbols
 
 

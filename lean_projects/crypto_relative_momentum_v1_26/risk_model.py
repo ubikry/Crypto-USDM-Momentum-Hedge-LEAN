@@ -46,13 +46,13 @@ def simulate_short_stop_weights(
     realized_values = np.zeros_like(base_values)
     entry_price = np.full(len(symbols), np.nan)
     entry_index = np.full(len(symbols), -1, dtype=int)
-    short_cooldown_until = np.zeros(len(symbols), dtype=int)
+    short_cooldown_until = np.full(len(symbols), -1, dtype=int)
     stop_rows: list[dict[str, object]] = []
     previous_weights = np.zeros(len(symbols), dtype=float)
 
     for row_index, timestamp in enumerate(timestamps):
         target = base_values[row_index].copy()
-        short_blocked = (target < 0.0) & (row_index < short_cooldown_until)
+        short_blocked = (target < 0.0) & (row_index <= short_cooldown_until)
         target[short_blocked] = 0.0
         realized_values[row_index] = target
 
@@ -119,14 +119,15 @@ def evaluate_hourly_weights(
     weights = weights.reindex(index=close.index, columns=close.columns, fill_value=0.0)
     funding = funding.reindex(index=close.index, columns=close.columns, fill_value=0.0)
     asset_returns = close.pct_change(fill_method=None).replace([np.inf, -np.inf], np.nan).fillna(0.0)
-    price_contribution = weights * asset_returns
-    funding_contribution = -(weights * funding)
+    position_weights = weights.shift(1).fillna(0.0)
+    price_contribution = position_weights * asset_returns
+    funding_contribution = -(position_weights * funding)
     turnover_by_symbol = weights.diff().abs()
     turnover_by_symbol.iloc[0] = weights.iloc[0].abs()
     fee_by_symbol = turnover_by_symbol * fee_bps / 10_000.0
 
-    long_price_return = price_contribution.where(weights > 0.0, 0.0).sum(axis=1)
-    short_price_return = price_contribution.where(weights < 0.0, 0.0).sum(axis=1)
+    long_price_return = price_contribution.where(position_weights > 0.0, 0.0).sum(axis=1)
+    short_price_return = price_contribution.where(position_weights < 0.0, 0.0).sum(axis=1)
     price_return = long_price_return + short_price_return
     funding_return = funding_contribution.sum(axis=1)
     fee_cost = fee_by_symbol.sum(axis=1)

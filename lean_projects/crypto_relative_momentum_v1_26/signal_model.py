@@ -21,6 +21,7 @@ class V126SignalModel:
         close: pd.DataFrame,
         quote_volume: pd.DataFrame,
         membership: pd.DataFrame,
+        daily_quote_volume: pd.DataFrame | None = None,
     ) -> "V126SignalDiagnostics":
         base_mask = close.notna().fillna(False)
         market_top = build_dynamic_universe_mask(
@@ -31,6 +32,7 @@ class V126SignalModel:
         rolling_daily_volume = build_rolling_average_daily_quote_volume(
             quote_volume,
             self.liquidity_window_days,
+            daily_quote_volume=daily_quote_volume,
         ).reindex(close.index)
         market_hourly = market_top.reindex(close.index).fillna(False).astype(bool)
         market_values = rolling_daily_volume.where(market_hourly)
@@ -148,6 +150,7 @@ class V126SignalModel:
         close: pd.DataFrame,
         quote_volume: pd.DataFrame,
         membership: pd.DataFrame,
+        daily_quote_volume: pd.DataFrame | None = None,
     ) -> pd.DataFrame:
         base_mask = close.notna().fillna(False)
         market_top = build_dynamic_universe_mask(
@@ -158,6 +161,7 @@ class V126SignalModel:
         rolling_daily_volume = build_rolling_average_daily_quote_volume(
             quote_volume,
             self.liquidity_window_days,
+            daily_quote_volume=daily_quote_volume,
         ).reindex(close.index)
         market_hourly = market_top.reindex(close.index).fillna(False).astype(bool)
         market_values = rolling_daily_volume.where(market_hourly)
@@ -206,9 +210,10 @@ def write_signal_diagnostics(
 
 
 def filter_membership_top_n(membership: pd.DataFrame, market_top_n: int) -> pd.DataFrame:
-    if "TopN" not in membership.columns:
+    top_n_column = find_optional_column(membership, ["TopN", "top_n"])
+    if top_n_column is None:
         return membership.copy()
-    return membership[membership["TopN"] == market_top_n].copy()
+    return membership[pd.to_numeric(membership[top_n_column], errors="coerce") == market_top_n].copy()
 
 
 def build_dynamic_universe_mask(
@@ -221,10 +226,10 @@ def build_dynamic_universe_mask(
         return mask
 
     symbol_column = find_column(membership, ["合约", "鍚堢害", "symbol"])
-    start_column = find_column(membership, ["生效开始", "鐢熸晥寮€濮?", "effective_start"])
-    end_column = find_column(membership, ["生效结束", "鐢熸晥缁撴潫", "effective_end"])
+    start_column = find_column(membership, ["生效开始", "鐢熸晥寮€濮?", "effective_start", "effective_start_utc"])
+    end_column = find_column(membership, ["生效结束", "鐢熸晥缁撴潫", "effective_end", "effective_end_utc"])
     active_column = find_column(membership, ["是否进入该半年交易池", "鏄惁杩涘叆璇ュ崐骞翠氦鏄撴睜", "eligible"])
-    active = membership[membership[active_column].fillna(False).astype(bool)]
+    active = membership[parse_bool_series(membership[active_column])]
     for _, row in active.iterrows():
         symbol = str(row[symbol_column]).upper()
         if symbol not in mask.columns:
@@ -243,9 +248,48 @@ def find_column(frame: pd.DataFrame, names: list[str]) -> str:
     raise KeyError(f"Missing required column. Tried: {names}")
 
 
-def build_rolling_average_daily_quote_volume(quote_volume: pd.DataFrame, window_days: int) -> pd.DataFrame:
+def find_optional_column(frame: pd.DataFrame, names: list[str]) -> str | None:
+    for name in names:
+        if name in frame.columns:
+            return name
+    return None
+
+
+def parse_bool_series(series: pd.Series) -> pd.Series:
+    if series.dtype == bool:
+        return series.fillna(False)
+    normalized = series.fillna(False).astype(str).str.strip().str.lower()
+    return normalized.isin(["true", "1", "yes", "y"])
+
+
+def build_rolling_average_daily_quote_volume(
+    quote_volume: pd.DataFrame,
+    window_days: int,
+    daily_quote_volume: pd.DataFrame | None = None,
+) -> pd.DataFrame:
+    quote_volume = normalize_frame_index(quote_volume).sort_index()
+    if daily_quote_volume is not None and not daily_quote_volume.empty:
+        daily = normalize_frame_index(daily_quote_volume).sort_index().reindex(
+            columns=quote_volume.columns,
+        )
+        rolling_daily = daily.shift(1).rolling(
+            int(window_days),
+            min_periods=int(window_days),
+        ).mean()
+        return rolling_daily.reindex(quote_volume.index).ffill()
+
     window_hours = window_days * 24
     return quote_volume.shift(1).rolling(window_hours, min_periods=window_hours).mean() * 24.0
+
+
+def normalize_frame_index(frame: pd.DataFrame) -> pd.DataFrame:
+    result = frame.copy()
+    index = pd.DatetimeIndex(result.index)
+    if index.tz is None:
+        result.index = index.tz_localize("UTC")
+    else:
+        result.index = index.tz_convert("UTC")
+    return result
 
 
 def build_liquidity_masks(

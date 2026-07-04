@@ -8,6 +8,9 @@ from lean_projects.crypto_relative_momentum_v1_26.engine import V126ParityEngine
 from lean_projects.crypto_relative_momentum_v1_26.momentum import MomentumRanker
 from lean_projects.crypto_relative_momentum_v1_26.profile import get_strategy_profile
 from lean_projects.crypto_relative_momentum_v1_26.reporting import ParityReport
+from lean_projects.crypto_relative_momentum_v1_26.risk_model import evaluate_hourly_weights
+from lean_projects.crypto_relative_momentum_v1_26.risk_model import simulate_short_stop_weights
+from lean_projects.crypto_relative_momentum_v1_26.signal_model import build_rolling_average_daily_quote_volume
 from lean_projects.crypto_relative_momentum_v1_26.stops import ShortFixedStopModel
 from lean_projects.crypto_relative_momentum_v1_26.targets import TargetBuilder
 from lean_projects.crypto_relative_momentum_v1_26.time_model import normalize_utc, signal_time_for_rebalance
@@ -23,6 +26,24 @@ def test_v1_26_profile_freezes_core_parameters() -> None:
     assert profile.short_gross == 0.5
     assert profile.candidate_selector_id == "split_liquidity"
     assert profile.stop_model_id == "short_fixed_20pct_1d"
+
+
+def test_rolling_average_daily_quote_volume_can_use_1d_bars() -> None:
+    hourly_index = pd.date_range("2026-01-01T00:00:00Z", periods=96, freq="h")
+    hourly_quote_volume = pd.DataFrame({"BTCUSDT": 999.0}, index=hourly_index)
+    daily_index = pd.date_range("2026-01-01T00:00:00Z", periods=4, freq="D")
+    daily_quote_volume = pd.DataFrame({"BTCUSDT": [100.0, 200.0, 400.0, 800.0]}, index=daily_index)
+
+    result = build_rolling_average_daily_quote_volume(
+        quote_volume=hourly_quote_volume,
+        window_days=2,
+        daily_quote_volume=daily_quote_volume,
+    )
+
+    assert pd.isna(result.loc[pd.Timestamp("2026-01-02T23:00:00Z"), "BTCUSDT"])
+    assert result.loc[pd.Timestamp("2026-01-03T00:00:00Z"), "BTCUSDT"] == 150.0
+    assert result.loc[pd.Timestamp("2026-01-03T12:00:00Z"), "BTCUSDT"] == 150.0
+    assert result.loc[pd.Timestamp("2026-01-04T12:00:00Z"), "BTCUSDT"] == 300.0
 
 
 def test_signal_time_uses_previous_completed_hour_from_shanghai_anchor() -> None:
@@ -127,6 +148,39 @@ def test_short_fixed_stop_triggers_at_20pct_adverse_move_and_sets_one_day_cooldo
             "cooldown_until_utc": "2026-06-14T00:00:00+00:00",
         }
     ]
+
+
+def test_short_stop_cooldown_blocks_exact_cooldown_boundary_hour() -> None:
+    index = pd.date_range("2026-01-01T00:00:00Z", periods=27, freq="h")
+    close = pd.DataFrame({"AAAUSDT": [100.0, 121.0] + [100.0] * 25}, index=index)
+    funding = pd.DataFrame(0.0, index=index, columns=close.columns)
+    base_weights = pd.DataFrame(-0.5, index=index, columns=close.columns)
+
+    realized, _ = simulate_short_stop_weights(
+        close=close,
+        funding=funding,
+        base_weights=base_weights,
+        fee_bps=0.0,
+        symbol_stop_loss=-0.20,
+        symbol_cooldown_hours=24,
+    )
+
+    assert realized.loc[index[25], "AAAUSDT"] == 0.0
+    assert realized.loc[index[26], "AAAUSDT"] == -0.5
+
+
+def test_hourly_equity_uses_previous_completed_position_for_bar_return() -> None:
+    index = pd.date_range("2026-01-01T00:00:00Z", periods=3, freq="h")
+    close = pd.DataFrame({"AAAUSDT": [100.0, 110.0, 121.0]}, index=index)
+    funding = pd.DataFrame(0.0, index=index, columns=close.columns)
+    weights = pd.DataFrame({"AAAUSDT": [0.0, 1.0, 1.0]}, index=index)
+
+    equity = evaluate_hourly_weights(close=close, funding=funding, weights=weights, fee_bps=0.0)
+
+    assert equity.loc[index[1], "price_return"] == 0.0
+    assert equity.loc[index[1], "equity"] == 1.0
+    assert round(float(equity.loc[index[2], "price_return"]), 10) == 0.1
+    assert round(float(equity.loc[index[2], "equity"]), 10) == 1.1
 
 
 def test_target_builder_keeps_original_slot_weight_when_filters_reduce_symbol_count() -> None:
