@@ -21,7 +21,7 @@
 | `tests/lean_projects` | 纯 Python 策略层测试 |
 | `scripts` | LEAN 对齐、报告和诊断脚本 |
 | `reports` | 当前保留的关键回测和对账报告 README；大型 CSV 默认不提交 |
-| `docs` | 当前项目状态、实盘交接和后续设计文档 |
+| `docs` | [项目文档索引](docs/README.md)、当前状态、实盘交接和后续设计文档 |
 | `agent.md` | 协作约定，文档默认使用中文 |
 
 ## 当前回测状态

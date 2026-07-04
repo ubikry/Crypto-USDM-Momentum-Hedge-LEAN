@@ -20,6 +20,20 @@
 
 不要把猜测写成事实，也不要把候选方案写成最终结论。
 
+## 文档入口
+
+当前文档总索引是 [docs/README.md](docs/README.md)。新接手项目或切换电脑继续工作时，优先按这个索引阅读。
+
+当前推荐阅读顺序：
+
+1. [README.md](README.md)：仓库用途、核心目录、当前回测状态和本地运行命令。
+2. [docs/lean-v1-26-current-state.md](docs/lean-v1-26-current-state.md)：当前 `v1.26` 策略、LEAN 架构、对齐结果和实盘前限制。
+3. [docs/nautilus-validation-flow.md](docs/nautilus-validation-flow.md)：NautilusTrader 验证闭环、事件流、报告导出和当前边界。
+4. [docs/live-trading-handoff.md](docs/live-trading-handoff.md)：开启 paper/live 设计讨论时使用的交接提示词。
+5. [docs/framework-selection/README.md](docs/framework-selection/README.md)：自托管实盘框架选择资料。
+
+新增或重排文档时，需要同步更新 [docs/README.md](docs/README.md)。
+
 ## 策略主线
 
 当前主线为 `v1.26`：

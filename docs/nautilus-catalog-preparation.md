@@ -1,9 +1,8 @@
-# Nautilus Catalog Preparation
+# Nautilus Catalog 准备流程
 
-This document records the local-only Nautilus catalog preparation flow. It does
-not load strategy membership or market-cap data.
+本文档记录本地 Nautilus catalog 准备流程。该流程只处理 K 线和 instrument 定义，不加载策略 membership 或市值数据。
 
-## Command
+## 命令
 
 ```powershell
 python scripts\run_nautilus_validation_backtest.py `
@@ -18,13 +17,11 @@ python scripts\run_nautilus_validation_backtest.py `
   --symbol-limit 0
 ```
 
-If `--catalog-symbols` is omitted, the command scans `*.parquet` under
-`--raw-klines-dir`. If `--raw-klines-dir` is omitted, it defaults to
-`data\raw\klines\<interval>` under `--project-root`.
+如果省略 `--catalog-symbols`，命令会扫描 `--raw-klines-dir` 下的 `*.parquet`。如果省略 `--raw-klines-dir`，默认使用 `--project-root` 下的 `data\raw\klines\<interval>`。
 
-## Input Parquet Columns
+## 输入 Parquet 字段
 
-Each symbol file must contain:
+每个 symbol 文件必须包含：
 
 - `open_time` or `open_time_ms`
 - `open`
@@ -33,12 +30,10 @@ Each symbol file must contain:
 - `close`
 - `quote_asset_volume` by default
 
-The default volume column is `quote_asset_volume` because the current strategy
-uses Nautilus `Bar.volume` as its liquidity input. Use
-`--catalog-volume-column volume` if you want base asset volume in the catalog.
+默认成交量字段是 `quote_asset_volume`，因为当前策略把 Nautilus `Bar.volume` 作为流动性输入。如果需要把 base asset volume 写入 catalog，可使用 `--catalog-volume-column volume`。
 
-## Outputs
+## 输出
 
-- `catalog/`: Nautilus `ParquetDataCatalog` with bars and Binance USDT perpetual instruments.
-- `catalog-manifest.csv`: one row per symbol with source file, bar count, first/last timestamp, dropped rows, and volume column.
-- `catalog-summary.json`: total symbol count, bar count, instrument count, time range, and volume column.
+- `catalog/`：Nautilus `ParquetDataCatalog`，包含 bars 和 Binance USDT perpetual instruments。
+- `catalog-manifest.csv`：每个 symbol 一行，记录源文件、bar 数量、首尾时间、丢弃行数和成交量字段。
+- `catalog-summary.json`：记录 symbol 总数、bar 总数、instrument 总数、时间范围和成交量字段。
